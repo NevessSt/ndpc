@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breach Monitoring - NDPC Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-text { background: linear-gradient(135deg, #1a2332 0%, #4a9b8e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .sidebar-collapsed { transform: translateX(-100%); }
+        .sidebar-expanded { transform: translateX(0); }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .severity-critical { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
+        .severity-high { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); }
+        .severity-medium { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+        .severity-low { background: linear-gradient(135deg, #6b7280 0%, #9ca3af 100%); }
+        .timeline-item { position: relative; }
+        .timeline-item::before { content: ''; position: absolute; left: 15px; top: 40px; bottom: -20px; width: 2px; background: #e5e7eb; }
+        .timeline-item:last-child::before { display: none; }
+        .breach-alert { animation: slideIn 0.5s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-lg z-50 transition-transform duration-300 sidebar-expanded lg:translate-x-0">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <img src="resources/ndpc-logo.png" alt="NDPC Platform" class="w-10 h-10">
+                <span class="text-xl font-bold gradient-text">NDPC Platform</span>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="ropa.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2v1a1 1 0 00-1 1v6a1 1 0 001 1v1a2 2 0 01-2-2V5zM15 5a2 2 0 00-2-2v1a1 1 0 011 1v6a1 1 0 01-1 1v1a2 2 0 002-2V5z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>ROPA</span>
+                </a>
+                <a href="department-workflow.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/>
+                    </svg>
+                    <span>Department Workflow</span>
+                </a>
+                <a href="breaches.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Breaches</span>
+                </a>
+                <a href="analytics.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm6 7a1 1 0 011 1v3a1 1 0 11-2 0v-3a1 1 0 011-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H10zm-4 1a1 1 0 011-1h.01a1 1 0 110 2H7a1 1 0 01-1-1zm1-4a1 1 0 100 2h.01a1 1 0 100-2H7zm2 0a1 1 0 100 2h.01a1 1 0 100-2H9zm2 0a1 1 0 100 2h.01a1 1 0 100-2H11z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="p-4 bg-gray-100 rounded-lg">
+                <div class="flex items-center space-x-3">
+                    <img src="resources/user-avatars/dpo-avatar.png" alt="User" class="w-10 h-10 rounded-full">
+                    <div>
+                        <div class="font-medium text-gray-900">Sarah Johnson</div>
+                        <div class="text-sm text-gray-500">Data Protection Officer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-2xl font-bold gradient-text">Breach Monitoring</h1>
+                            <p class="text-gray-600">Real-time incident detection and GDPR compliance reporting</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button id="reportBreachBtn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                            </svg>
+                            Report Breach
+                        </button>
+                        <button id="refreshAlertsBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-6">
+            <!-- Breach Statistics -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Active Breaches</p>
+                            <p class="text-3xl font-bold text-red-600">3</p>
+                        </div>
+                        <div class="p-3 bg-red-100 rounded-lg">
+                            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-red-600 font-medium">Requires immediate attention</span>
+                        <div class="ml-2 w-2 h-2 bg-red-500 rounded-full pulse-dot"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">This Month</p>
+                            <p class="text-3xl font-bold text-orange-600">7</p>
+                        </div>
+                        <div class="p-3 bg-orange-100 rounded-lg">
+                            <svg class="w-6 h-6 text-orange-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-orange-600 font-medium">+2 from last month</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Avg Response Time</p>
+                            <p class="text-3xl font-bold text-blue-600">18h</p>
+                        </div>
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-green-600 font-medium">Within GDPR 72h limit</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Compliance Score</p>
+                            <p class="text-3xl font-bold text-green-600">94%</p>
+                        </div>
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-green-600 font-medium">Excellent performance</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Breach Feed and Timeline -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- Live Breach Feed -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-gray-900">Live Breach Feed</h3>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot"></div>
+                                <span class="text-sm text-gray-600">Live monitoring</span>
+                            </div>
+                        </div>
+
+                        <div id="breachFeed" class="space-y-4 max-h-96 overflow-y-auto">
+                            <!-- Breach alerts will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investigation Timeline -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6">Investigation Timeline</h3>
+                    
+                    <div id="timeline" class="space-y-6">
+                        <!-- Timeline items will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Breach Management Table -->
+            <div class="bg-white rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Breach Incidents</h3>
+                    <div class="flex items-center space-x-4">
+                        <input type="text" id="searchBreaches" placeholder="Search incidents..." class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="filterSeverity" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="all">All Severities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Incident ID</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Description</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Severity</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Status</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Detected</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="breachTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between mt-6">
+                    <div class="text-sm text-gray-500">
+                        Showing <span id="showingStart">1</span> to <span id="showingEnd">10</span> of <span id="totalBreaches">25</span> incidents
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="prevPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Previous
+                        </button>
+                        <span id="currentPage" class="px-3 py-2 bg-blue-600 text-white rounded-lg">1</span>
+                        <button id="nextPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Next
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Report Breach Modal -->
+    <div id="reportBreachModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold text-gray-900">Report Data Breach</h3>
+                <button id="closeReportModal" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="breachReportForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Incident Title</label>
+                        <input type="text" id="incidentTitle" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Brief description of the incident">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Severity Level</label>
+                        <select id="severityLevel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Detailed Description</label>
+                    <textarea id="incidentDescription" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Provide detailed information about the breach..."></textarea>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                        <select id="affectedDepartment" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select Department</option>
+                            <option value="marketing">Marketing</option>
+                            <option value="hr">Human Resources</option>
+                            <option value="finance">Finance</option>
+                            <option value="it">IT</option>
+                            <option value="sales">Sales</option>
+                            <option value="customer-service">Customer Service</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Data Subjects Affected</label>
+                        <input type="number" id="subjectsAffected" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Number of individuals">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Data Categories Involved</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="personal" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Personal Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="contact" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Contact Info</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="financial" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Financial</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="health" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Health Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="biometric" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Biometric</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" value="other" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">Other</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button type="button" id="cancelReport" class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                        Report Breach
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Breach Monitoring JavaScript
+        class BreachMonitor {
+            constructor() {
+                this.breaches = this.generateMockBreaches();
+                this.filteredBreaches = [...this.breaches];
+                this.currentPage = 1;
+                this.breachesPerPage = 10;
+                this.alerts = [];
+                
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.initAnimations();
+                this.loadBreachFeed();
+                this.loadTimeline();
+                this.renderBreachTable();
+                this.startLiveMonitoring();
+            }
+
+            bindEvents() {
+                // Sidebar toggle
+                const sidebarToggle = document.getElementById('sidebarToggle');
+                const sidebar = document.getElementById('sidebar');
+                
+                if (sidebarToggle) {
+                    sidebarToggle.addEventListener('click', () => {
+                        sidebar.classList.toggle('sidebar-expanded');
+                        sidebar.classList.toggle('sidebar-collapsed');
+                    });
+                }
+
+                // Report breach modal
+                const reportBreachBtn = document.getElementById('reportBreachBtn');
+                const reportBreachModal = document.getElementById('reportBreachModal');
+                const closeReportModal = document.getElementById('closeReportModal');
+                const cancelReport = document.getElementById('cancelReport');
+                const breachReportForm = document.getElementById('breachReportForm');
+
+                reportBreachBtn.addEventListener('click', () => {
+                    reportBreachModal.classList.remove('hidden');
+                });
+
+                [closeReportModal, cancelReport].forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        reportBreachModal.classList.add('hidden');
+                        breachReportForm.reset();
+                    });
+                });
+
+                reportBreachModal.addEventListener('click', (e) => {
+                    if (e.target === reportBreachModal) {
+                        reportBreachModal.classList.add('hidden');
+                        breachReportForm.reset();
+                    }
+                });
+
+                // Form submission
+                breachReportForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitBreachReport();
+                });
+
+                // Search and filter
+                const searchBreaches = document.getElementById('searchBreaches');
+                const filterSeverity = document.getElementById('filterSeverity');
+                
+                searchBreaches.addEventListener('input', () => this.filterBreaches());
+                filterSeverity.addEventListener('change', () => this.filterBreaches());
+
+                // Pagination
+                document.getElementById('prevPage').addEventListener('click', () => this.changePage(-1));
+                document.getElementById('nextPage').addEventListener('click', () => this.changePage(1));
+
+                // Refresh alerts
+                document.getElementById('refreshAlertsBtn').addEventListener('click', () => {
+                    this.refreshAlerts();
+                });
+            }
+
+            initAnimations() {
+                // Animate cards on load
+                const cards = document.querySelectorAll('.card-hover');
+                if (cards.length > 0) {
+                    anime({
+                        targets: cards,
+                        opacity: [0, 1],
+                        translateY: [20, 0],
+                        duration: 800,
+                        delay: anime.stagger(100, {start: 300}),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            }
+
+            generateMockBreaches() {
+                const severities = ['critical', 'high', 'medium', 'low'];
+                const statuses = ['Open', 'Investigating', 'Contained', 'Resolved'];
+                const departments = ['Marketing', 'HR', 'Finance', 'IT', 'Sales', 'Customer Service'];
+                const descriptions = [
+                    'Unauthorized access to customer database',
+                    'Phishing email compromised employee credentials',
+                    'Unencrypted data transmission detected',
+                    'Suspicious login activity from external IP',
+                    'Malware detected on company workstation',
+                    'Data export without proper authorization',
+                    'Failed login attempts exceeding threshold',
+                    'Unusual data access patterns identified'
+                ];
+
+                const breaches = [];
+                
+                for (let i = 1; i <= 25; i++) {
+                    const severity = severities[Math.floor(Math.random() * severities.length)];
+                    const detectedDate = new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000);
+                    
+                    breaches.push({
+                        id: `BR-${String(i).padStart(4, '0')}`,
+                        description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                        severity: severity,
+                        status: statuses[Math.floor(Math.random() * statuses.length)],
+                        department: departments[Math.floor(Math.random() * departments.length)],
+                        detected: detectedDate,
+                        affected: Math.floor(Math.random() * 1000) + 1,
+                        dataTypes: ['Personal', 'Contact', 'Financial'].slice(0, Math.floor(Math.random() * 3) + 1)
+                    });
+                }
+                
+                return breaches.sort((a, b) => b.detected - a.detected);
+            }
+
+            loadBreachFeed() {
+                const breachFeed = document.getElementById('breachFeed');
+                const criticalBreaches = this.breaches.filter(b => b.severity === 'critical' || b.status === 'Open').slice(0, 5);
+                
+                breachFeed.innerHTML = '';
+                
+                criticalBreaches.forEach(breach => {
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'breach-alert p-4 rounded-lg border-l-4';
+                    
+                    const severityColors = {
+                        critical: 'bg-red-50 border-red-500',
+                        high: 'bg-orange-50 border-orange-500',
+                        medium: 'bg-yellow-50 border-yellow-500',
+                        low: 'bg-blue-50 border-blue-500'
+                    };
+                    
+                    alertDiv.className += ` ${severityColors[breach.severity]}`;
+                    
+                    alertDiv.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-2 mb-2">
+                                    <span class="px-2 py-1 text-xs rounded-full ${this.getSeverityColor(breach.severity)}">
+                                        ${breach.severity.toUpperCase()}
+                                    </span>
+                                    <span class="text-sm text-gray-500">${breach.id}</span>
+                                </div>
+                                <h4 class="font-medium text-gray-900 mb-1">${breach.description}</h4>
+                                <p class="text-sm text-gray-600">Department: ${breach.department} • ${breach.affected} individuals affected</p>
+                                <p class="text-xs text-gray-500 mt-2">Detected ${this.formatTimeAgo(breach.detected)}</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2 py-1 text-xs rounded-full ${this.getStatusColor(breach.status)}">
+                                    ${breach.status}
+                                </span>
+                                <button onclick="breachMonitor.investigateBreach('${breach.id}')" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                                    Investigate
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    breachFeed.appendChild(alertDiv);
+                });
+            }
+
+            loadTimeline() {
+                const timeline = document.getElementById('timeline');
+                const recentEvents = this.breaches.slice(0, 8);
+                
+                timeline.innerHTML = '';
+                
+                recentEvents.forEach((breach, index) => {
+                    const timelineItem = document.createElement('div');
+                    timelineItem.className = 'timeline-item flex items-start space-x-4';
+                    
+                    const severityColors = {
+                        critical: 'bg-red-500',
+                        high: 'bg-orange-500',
+                        medium: 'bg-yellow-500',
+                        low: 'bg-blue-500'
+                    };
+                    
+                    timelineItem.innerHTML = `
+                        <div class="flex-shrink-0 w-8 h-8 ${severityColors[breach.severity]} rounded-full flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-sm font-medium text-gray-900">${breach.description}</h4>
+                            <p class="text-xs text-gray-500">${breach.department} • ${this.formatTimeAgo(breach.detected)}</p>
+                        </div>
+                    `;
+                    
+                    timeline.appendChild(timelineItem);
+                });
+            }
+
+            renderBreachTable() {
+                const tbody = document.getElementById('breachTableBody');
+                tbody.innerHTML = '';
+                
+                const startIndex = (this.currentPage - 1) * this.breachesPerPage;
+                const endIndex = startIndex + this.breachesPerPage;
+                const pageBreaches = this.filteredBreaches.slice(startIndex, endIndex);
+                
+                pageBreaches.forEach(breach => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 hover:bg-gray-50';
+                    
+                    row.innerHTML = `
+                        <td class="py-3 px-4 font-mono text-sm text-gray-900">${breach.id}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium text-gray-900">${breach.description}</div>
+                            <div class="text-sm text-gray-500">${breach.department}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getSeverityColor(breach.severity)}">
+                                ${breach.severity.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getStatusColor(breach.status)}">
+                                ${breach.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-gray-900">${breach.detected.toLocaleDateString()}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="breachMonitor.viewBreachDetails('${breach.id}')" class="text-blue-600 hover:text-blue-700 text-sm font-medium mr-3">
+                                View
+                            </button>
+                            <button onclick="breachMonitor.updateBreachStatus('${breach.id}')" class="text-green-600 hover:text-green-700 text-sm font-medium">
+                                Update
+                            </button>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+                
+                this.updatePagination();
+            }
+
+            filterBreaches() {
+                const searchTerm = document.getElementById('searchBreaches').value.toLowerCase();
+                const filterValue = document.getElementById('filterSeverity').value;
+                
+                this.filteredBreaches = this.breaches.filter(breach => {
+                    const matchesSearch = breach.description.toLowerCase().includes(searchTerm) ||
+                                        breach.id.toLowerCase().includes(searchTerm) ||
+                                        breach.department.toLowerCase().includes(searchTerm);
+                    
+                    const matchesFilter = filterValue === 'all' || breach.severity === filterValue;
+                    
+                    return matchesSearch && matchesFilter;
+                });
+                
+                this.currentPage = 1;
+                this.renderBreachTable();
+            }
+
+            changePage(direction) {
+                const totalPages = Math.ceil(this.filteredBreaches.length / this.breachesPerPage);
+                const newPage = this.currentPage + direction;
+                
+                if (newPage >= 1 && newPage <= totalPages) {
+                    this.currentPage = newPage;
+                    this.renderBreachTable();
+                }
+            }
+
+            updatePagination() {
+                const totalPages = Math.ceil(this.filteredBreaches.length / this.breachesPerPage);
+                const prevBtn = document.getElementById('prevPage');
+                const nextBtn = document.getElementById('nextPage');
+                const currentPageSpan = document.getElementById('currentPage');
+                
+                prevBtn.disabled = this.currentPage === 1;
+                nextBtn.disabled = this.currentPage === totalPages;
+                currentPageSpan.textContent = this.currentPage;
+                
+                const startIndex = (this.currentPage - 1) * this.breachesPerPage + 1;
+                const endIndex = Math.min(this.currentPage * this.breachesPerPage, this.filteredBreaches.length);
+                
+                document.getElementById('showingStart').textContent = startIndex;
+                document.getElementById('showingEnd').textContent = endIndex;
+                document.getElementById('totalBreaches').textContent = this.filteredBreaches.length;
+            }
+
+            submitBreachReport() {
+                const formData = {
+                    title: document.getElementById('incidentTitle').value,
+                    severity: document.getElementById('severityLevel').value,
+                    description: document.getElementById('incidentDescription').value,
+                    department: document.getElementById('affectedDepartment').value,
+                    subjects: document.getElementById('subjectsAffected').value,
+                    dataTypes: Array.from(document.querySelectorAll('#breachReportForm input[type="checkbox"]:checked')).map(cb => cb.value)
+                };
+                
+                if (!formData.title || !formData.description || !formData.department) {
+                    this.showNotification('Please fill in all required fields', 'error');
+                    return;
+                }
+                
+                // Add new breach to the list
+                const newBreach = {
+                    id: `BR-${String(this.breaches.length + 1).padStart(4, '0')}`,
+                    description: formData.title,
+                    severity: formData.severity,
+                    status: 'Open',
+                    department: formData.department,
+                    detected: new Date(),
+                    affected: parseInt(formData.subjects) || 0,
+                    dataTypes: formData.dataTypes
+                };
+                
+                this.breaches.unshift(newBreach);
+                this.filteredBreaches = [...this.breaches];
+                
+                // Close modal and reset form
+                document.getElementById('reportBreachModal').classList.add('hidden');
+                document.getElementById('breachReportForm').reset();
+                
+                // Update displays
+                this.loadBreachFeed();
+                this.loadTimeline();
+                this.renderBreachTable();
+                
+                this.showNotification('Breach reported successfully', 'success');
+                
+                // Add to alerts if critical or high severity
+                if (formData.severity === 'critical' || formData.severity === 'high') {
+                    this.addCriticalAlert(newBreach);
+                }
+            }
+
+            addCriticalAlert(breach) {
+                const alert = {
+                    id: Date.now(),
+                    breach: breach,
+                    timestamp: new Date()
+                };
+                
+                this.alerts.unshift(alert);
+                
+                // Keep only last 10 alerts
+                if (this.alerts.length > 10) {
+                    this.alerts = this.alerts.slice(0, 10);
+                }
+                
+                this.showAlertNotification(breach);
+            }
+
+            showAlertNotification(breach) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-red-600 text-white p-4 rounded-lg shadow-lg z-50 max-w-sm breach-alert';
+                notification.innerHTML = `
+                    <div class="flex items-start space-x-3">
+                        <div class="flex-shrink-0">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-medium">Critical Breach Detected</h4>
+                            <p class="text-sm opacity-90 mt-1">${breach.description}</p>
+                            <p class="text-xs opacity-75 mt-2">${breach.department} • ${breach.affected} affected</p>
+                        </div>
+                        <button onclick="this.parentElement.parentElement.remove()" class="text-white hover:text-gray-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Auto remove after 8 seconds
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        anime({
+                            targets: notification,
+                            translateX: [0, 400],
+                            opacity: [1, 0],
+                            duration: 300,
+                            easing: 'easeInCubic',
+                            complete: () => {
+                                notification.parentElement.removeChild(notification);
+                            }
+                        });
+                    }
+                }, 8000);
+            }
+
+            investigateBreach(breachId) {
+                const breach = this.breaches.find(b => b.id === breachId);
+                if (breach) {
+                    this.showNotification(`Opening investigation for ${breachId}`, 'info');
+                }
+            }
+
+            viewBreachDetails(breachId) {
+                const breach = this.breaches.find(b => b.id === breachId);
+                if (breach) {
+                    this.showNotification(`Viewing details for ${breachId}`, 'info');
+                }
+            }
+
+            updateBreachStatus(breachId) {
+                const breach = this.breaches.find(b => b.id === breachId);
+                if (breach) {
+                    const statuses = ['Open', 'Investigating', 'Contained', 'Resolved'];
+                    const currentIndex = statuses.indexOf(breach.status);
+                    const nextIndex = (currentIndex + 1) % statuses.length;
+                    breach.status = statuses[nextIndex];
+                    
+                    this.renderBreachTable();
+                    this.showNotification(`Updated ${breachId} status to ${breach.status}`, 'success');
+                }
+            }
+
+            refreshAlerts() {
+                const breachFeed = document.getElementById('breachFeed');
+                breachFeed.innerHTML = '<div class="text-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div><p class="text-gray-600 mt-2">Refreshing alerts...</p></div>';
+                
+                setTimeout(() => {
+                    this.loadBreachFeed();
+                    this.showNotification('Alerts refreshed successfully', 'success');
+                }, 2000);
+            }
+
+            startLiveMonitoring() {
+                // Simulate periodic breach detection
+                setInterval(() => {
+                    if (Math.random() < 0.1) { // 10% chance every 20 seconds
+                        const descriptions = [
+                            'Suspicious network activity detected',
+                            'Multiple failed login attempts',
+                            'Unusual data access pattern',
+                            'Potential malware infection'
+                        ];
+                        
+                        const newBreach = {
+                            id: `BR-${String(this.breaches.length + 1).padStart(4, '0')}`,
+                            description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                            severity: ['medium', 'high'][Math.floor(Math.random() * 2)],
+                            status: 'Open',
+                            department: ['IT', 'HR', 'Finance'][Math.floor(Math.random() * 3)],
+                            detected: new Date(),
+                            affected: Math.floor(Math.random() * 100) + 1,
+                            dataTypes: ['Personal']
+                        };
+                        
+                        this.breaches.unshift(newBreach);
+                        this.filteredBreaches = [...this.breaches];
+                        
+                        this.loadBreachFeed();
+                        this.loadTimeline();
+                        this.renderBreachTable();
+                        
+                        if (newBreach.severity === 'high') {
+                            this.addCriticalAlert(newBreach);
+                        }
+                    }
+                }, 20000);
+            }
+
+            getSeverityColor(severity) {
+                const colors = {
+                    critical: 'bg-red-100 text-red-800',
+                    high: 'bg-orange-100 text-orange-800',
+                    medium: 'bg-yellow-100 text-yellow-800',
+                    low: 'bg-blue-100 text-blue-800'
+                };
+                return colors[severity] || colors.low;
+            }
+
+            getStatusColor(status) {
+                const colors = {
+                    'Open': 'bg-red-100 text-red-800',
+                    'Investigating': 'bg-yellow-100 text-yellow-800',
+                    'Contained': 'bg-blue-100 text-blue-800',
+                    'Resolved': 'bg-green-100 text-green-800'
+                };
+                return colors[status] || colors['Open'];
+            }
+
+            formatTimeAgo(date) {
+                const now = new Date();
+                const diffInHours = Math.floor((now - date) / (1000 * 60 * 60));
+                
+                if (diffInHours < 1) {
+                    const diffInMinutes = Math.floor((now - date) / (1000 * 60));
+                    return `${diffInMinutes} minutes ago`;
+                } else if (diffInHours < 24) {
+                    return `${diffInHours} hours ago`;
+                } else {
+                    const diffInDays = Math.floor(diffInHours / 24);
+                    return `${diffInDays} days ago`;
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                const bgColor = {
+                    success: 'bg-green-600',
+                    error: 'bg-red-600',
+                    info: 'bg-blue-600'
+                }[type] || 'bg-blue-600';
+
+                notification.className = `fixed top-20 right-6 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => {
+                            if (notification.parentElement) {
+                                notification.parentElement.removeChild(notification);
+                            }
+                        }
+                    });
+                }, 3000);
+            }
+        }
+
+        // Initialize Breach Monitor
+        const breachMonitor = new BreachMonitor();
+    </script>
+</body>
+</html>

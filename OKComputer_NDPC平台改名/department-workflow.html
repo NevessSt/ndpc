@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Department Workflow - NDPC Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-text { background: linear-gradient(135deg, #1a2332 0%, #4a9b8e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .sidebar-collapsed { transform: translateX(-100%); }
+        .sidebar-expanded { transform: translateX(0); }
+        .upload-zone { border: 2px dashed #d1d5db; transition: all 0.3s ease; }
+        .upload-zone.dragover { border-color: #3b82f6; background-color: #eff6ff; }
+        .status-pending { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); }
+        .status-approved { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+        .status-rejected { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        .status-submitted { background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%); }
+        .pulse-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-lg z-50 transition-transform duration-300 sidebar-expanded lg:translate-x-0">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <img src="resources/ndpc-logo.png" alt="NDPC Platform" class="w-10 h-10">
+                <span class="text-xl font-bold gradient-text">NDPC Platform</span>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="department-workflow.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/>
+                    </svg>
+                    <span>Department Workflow</span>
+                </a>
+                <a href="ropa.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2v1a1 1 0 00-1 1v6a1 1 0 001 1v1a2 2 0 01-2-2V5zM15 5a2 2 0 00-2-2v1a1 1 0 011 1v6a1 1 0 01-1 1v1a2 2 0 002-2V5z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>ROPA</span>
+                </a>
+                <a href="breaches.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Breaches</span>
+                </a>
+                <a href="analytics.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm6 7a1 1 0 011 1v3a1 1 0 11-2 0v-3a1 1 0 011-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H10zm-4 1a1 1 0 011-1h.01a1 1 0 110 2H7a1 1 0 01-1-1zm1-4a1 1 0 100 2h.01a1 1 0 100-2H7zm2 0a1 1 0 100 2h.01a1 1 0 100-2H9zm2 0a1 1 0 100 2h.01a1 1 0 100-2H11z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="p-4 bg-gray-100 rounded-lg">
+                <div class="flex items-center space-x-3">
+                    <img id="userAvatar" src="resources/user-avatars/dept-avatar.png" alt="User" class="w-10 h-10 rounded-full">
+                    <div>
+                        <div id="userName" class="font-medium text-gray-900">Michael Chen</div>
+                        <div id="userRole" class="text-sm text-gray-500">Department Manager</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-2xl font-bold gradient-text">Department Workflow</h1>
+                            <p class="text-gray-600">Staff submissions and department head approval system</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-green-500 rounded-full pulse-dot"></div>
+                            <span class="text-sm text-gray-600">Live workflow</span>
+                        </div>
+                        <button id="roleSwitcher" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Switch Role
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-6">
+            <!-- Workflow Statistics -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Pending Submissions</p>
+                            <p class="text-3xl font-bold text-blue-600" id="pendingCount">5</p>
+                        </div>
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-blue-600 font-medium">Requires approval</span>
+                        <div class="ml-2 w-2 h-2 bg-blue-500 rounded-full pulse-dot"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Approved Today</p>
+                            <p class="text-3xl font-bold text-green-600" id="approvedCount">3</p>
+                        </div>
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-green-600 font-medium">Sent to DPO</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Rejected</p>
+                            <p class="text-3xl font-bold text-red-600" id="rejectedCount">1</p>
+                        </div>
+                        <div class="p-3 bg-red-100 rounded-lg">
+                            <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-red-600 font-medium">Needs revision</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Avg Review Time</p>
+                            <p class="text-3xl font-bold text-purple-600">2.3h</p>
+                        </div>
+                        <div class="p-3 bg-purple-100 rounded-lg">
+                            <svg class="w-6 h-6 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <span class="text-purple-600 font-medium">Faster than target</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Section (Staff View) -->
+            <div id="staffUploadSection" class="bg-white rounded-xl p-6 shadow-sm mb-8">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6">Submit Document for Approval</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Document Type</label>
+                        <select id="documentType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">Select document type</option>
+                            <option value="ropa">ROPA Record</option>
+                            <option value="policy">Policy Document</option>
+                            <option value="audit">Audit Report</option>
+                            <option value="training">Training Material</option>
+                            <option value="incident">Incident Report</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Priority Level</label>
+                        <select id="priorityLevel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mt-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Document Description</label>
+                    <textarea id="documentDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Provide a brief description of the document and its purpose..."></textarea>
+                </div>
+                
+                <div id="uploadZone" class="upload-zone rounded-lg p-8 text-center mt-6">
+                    <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <h4 class="text-lg font-medium text-gray-900 mb-2">Drop files here or click to upload</h4>
+                    <p class="text-gray-500 mb-4">Supports PDF, DOCX, XLSX, CSV files up to 10MB</p>
+                    <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.docx,.xlsx,.csv">
+                    <button id="browseBtn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Browse Files
+                    </button>
+                </div>
+                
+                <div class="flex justify-end mt-6">
+                    <button id="submitDocument" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        Submit for Approval
+                    </button>
+                </div>
+            </div>
+
+            <!-- Approval Section (Head View) -->
+            <div id="headApprovalSection" class="bg-white rounded-xl p-6 shadow-sm mb-8 hidden">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6">Pending Approvals</h3>
+                
+                <div id="pendingApprovals" class="space-y-4">
+                    <!-- Pending approvals will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Workflow History -->
+            <div class="bg-white rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Workflow History</h3>
+                    <div class="flex items-center space-x-4">
+                        <input type="text" id="historySearch" placeholder="Search submissions..." class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="all">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="submitted">Submitted to DPO</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Submission ID</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Document Type</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Submitted By</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Priority</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Status</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Submitted</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workflowTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between mt-6">
+                    <div class="text-sm text-gray-500">
+                        Showing <span id="showingStart">1</span> to <span id="showingEnd">10</span> of <span id="totalSubmissions">25</span> submissions
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="prevPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Previous
+                        </button>
+                        <span id="currentPage" class="px-3 py-2 bg-blue-600 text-white rounded-lg">1</span>
+                        <button id="nextPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Next
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Approval Modal -->
+    <div id="approvalModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold text-gray-900">Review Submission</h3>
+                <button id="closeApprovalModal" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="approvalModalContent">
+                <!-- Modal content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Submission Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4 text-center">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">Submission Successful!</h3>
+            <p class="text-gray-600 mb-6">Your document has been submitted for department head approval.</p>
+            <button id="closeSuccessModal" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                Continue
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Department Workflow JavaScript
+        class DepartmentWorkflow {
+            constructor() {
+                this.currentRole = 'staff'; // 'staff' or 'head'
+                this.submissions = this.generateMockSubmissions();
+                this.filteredSubmissions = [...this.submissions];
+                this.currentPage = 1;
+                this.submissionsPerPage = 10;
+                
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.initAnimations();
+                this.updateRoleView();
+                this.renderWorkflowTable();
+                this.updateStatistics();
+            }
+
+            bindEvents() {
+                // Sidebar toggle
+                const sidebarToggle = document.getElementById('sidebarToggle');
+                const sidebar = document.getElementById('sidebar');
+                
+                if (sidebarToggle) {
+                    sidebarToggle.addEventListener('click', () => {
+                        sidebar.classList.toggle('sidebar-expanded');
+                        sidebar.classList.toggle('sidebar-collapsed');
+                    });
+                }
+
+                // Role switcher
+                document.getElementById('roleSwitcher').addEventListener('click', () => {
+                    this.switchRole();
+                });
+
+                // File upload
+                const uploadZone = document.getElementById('uploadZone');
+                const fileInput = document.getElementById('fileInput');
+                const browseBtn = document.getElementById('browseBtn');
+
+                browseBtn.addEventListener('click', () => fileInput.click());
+                
+                uploadZone.addEventListener('click', () => fileInput.click());
+                uploadZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.add('dragover');
+                });
+                
+                uploadZone.addEventListener('dragleave', () => {
+                    uploadZone.classList.remove('dragover');
+                });
+                
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.remove('dragover');
+                    this.handleFiles(e.dataTransfer.files);
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    this.handleFiles(e.target.files);
+                });
+
+                // Document submission
+                document.getElementById('submitDocument').addEventListener('click', () => {
+                    this.submitDocument();
+                });
+
+                // Modal controls
+                document.getElementById('closeApprovalModal').addEventListener('click', () => {
+                    document.getElementById('approvalModal').classList.add('hidden');
+                });
+
+                document.getElementById('closeSuccessModal').addEventListener('click', () => {
+                    document.getElementById('successModal').classList.add('hidden');
+                });
+
+                // Search and filter
+                document.getElementById('historySearch').addEventListener('input', (e) => {
+                    this.filterSubmissions();
+                });
+
+                document.getElementById('statusFilter').addEventListener('change', () => {
+                    this.filterSubmissions();
+                });
+
+                // Pagination
+                document.getElementById('prevPage').addEventListener('click', () => this.changePage(-1));
+                document.getElementById('nextPage').addEventListener('click', () => this.changePage(1));
+            }
+
+            initAnimations() {
+                // Animate cards on load
+                const cards = document.querySelectorAll('.card-hover');
+                if (cards.length > 0) {
+                    anime({
+                        targets: cards,
+                        opacity: [0, 1],
+                        translateY: [20, 0],
+                        duration: 800,
+                        delay: anime.stagger(100, {start: 300}),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            }
+
+            switchRole() {
+                this.currentRole = this.currentRole === 'staff' ? 'head' : 'staff';
+                this.updateRoleView();
+                this.showNotification(`Switched to ${this.currentRole} view`, 'info');
+            }
+
+            updateRoleView() {
+                const staffSection = document.getElementById('staffUploadSection');
+                const headSection = document.getElementById('headApprovalSection');
+                const userAvatar = document.getElementById('userAvatar');
+                const userName = document.getElementById('userName');
+                const userRole = document.getElementById('userRole');
+
+                if (this.currentRole === 'staff') {
+                    staffSection.classList.remove('hidden');
+                    headSection.classList.add('hidden');
+                    userAvatar.src = 'resources/user-avatars/user-avatar.png';
+                    userName.textContent = 'Emma Davis';
+                    userRole.textContent = 'Department Staff';
+                } else {
+                    staffSection.classList.add('hidden');
+                    headSection.classList.remove('hidden');
+                    userAvatar.src = 'resources/user-avatars/dept-avatar.png';
+                    userName.textContent = 'Michael Chen';
+                    userRole.textContent = 'Department Manager';
+                    this.loadPendingApprovals();
+                }
+            }
+
+            generateMockSubmissions() {
+                const documentTypes = ['ROPA Record', 'Policy Document', 'Audit Report', 'Training Material', 'Incident Report'];
+                const priorities = ['low', 'medium', 'high', 'urgent'];
+                const statuses = ['pending', 'approved', 'rejected', 'submitted'];
+                const staffMembers = ['John Smith', 'Sarah Wilson', 'David Brown', 'Lisa Johnson', 'Mark Davis'];
+                
+                const submissions = [];
+                
+                for (let i = 1; i <= 25; i++) {
+                    const status = statuses[Math.floor(Math.random() * statuses.length)];
+                    const submittedDate = new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000);
+                    const reviewedDate = status !== 'pending' ? new Date(submittedDate.getTime() + Math.random() * 24 * 60 * 60 * 1000) : null;
+                    
+                    submissions.push({
+                        id: `WF-${String(i).padStart(4, '0')}`,
+                        documentType: documentTypes[Math.floor(Math.random() * documentTypes.length)],
+                        submittedBy: staffMembers[Math.floor(Math.random() * staffMembers.length)],
+                        priority: priorities[Math.floor(Math.random() * priorities.length)],
+                        status: status,
+                        description: `Sample ${documentTypes[Math.floor(Math.random() * documentTypes.length)].toLowerCase()} submission`,
+                        submittedDate: submittedDate,
+                        reviewedDate: reviewedDate,
+                        reviewedBy: status !== 'pending' ? 'Michael Chen' : null,
+                        comments: status === 'rejected' ? 'Please revise and resubmit with additional details' : null
+                    });
+                }
+                
+                return submissions.sort((a, b) => b.submittedDate - a.submittedDate);
+            }
+
+            handleFiles(files) {
+                const fileArray = Array.from(files);
+                const validFiles = fileArray.filter(file => {
+                    const validTypes = ['.pdf', '.docx', '.xlsx', '.csv'];
+                    const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+                    return validTypes.includes(fileExtension) && file.size <= 10 * 1024 * 1024;
+                });
+
+                if (validFiles.length === 0) {
+                    this.showNotification('Invalid files selected. Please choose PDF, DOCX, XLSX, or CSV files under 10MB.', 'error');
+                    return;
+                }
+
+                // Show file names in upload zone
+                const uploadZone = document.getElementById('uploadZone');
+                uploadZone.innerHTML = `
+                    <div class="text-left">
+                        <h4 class="text-lg font-medium text-gray-900 mb-2">Selected Files:</h4>
+                        ${validFiles.map(file => `
+                            <div class="flex items-center space-x-2 mb-2">
+                                <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586V5a1 1 0 012 0v7.586l2.293-2.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                                <span class="text-gray-700">${file.name}</span>
+                                <span class="text-sm text-gray-500">(${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            submitDocument() {
+                const documentType = document.getElementById('documentType').value;
+                const priorityLevel = document.getElementById('priorityLevel').value;
+                const description = document.getElementById('documentDescription').value;
+
+                if (!documentType || !description) {
+                    this.showNotification('Please fill in all required fields', 'error');
+                    return;
+                }
+
+                // Create new submission
+                const newSubmission = {
+                    id: `WF-${String(this.submissions.length + 1).padStart(4, '0')}`,
+                    documentType: documentType.charAt(0).toUpperCase() + documentType.slice(1).replace(/([A-Z])/g, ' $1'),
+                    submittedBy: 'Emma Davis',
+                    priority: priorityLevel,
+                    status: 'pending',
+                    description: description,
+                    submittedDate: new Date(),
+                    reviewedDate: null,
+                    reviewedBy: null,
+                    comments: null
+                };
+
+                this.submissions.unshift(newSubmission);
+                this.filteredSubmissions = [...this.submissions];
+                
+                // Reset form
+                document.getElementById('documentType').value = '';
+                document.getElementById('documentDescription').value = '';
+                document.getElementById('uploadZone').innerHTML = `
+                    <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <h4 class="text-lg font-medium text-gray-900 mb-2">Drop files here or click to upload</h4>
+                    <p class="text-gray-500 mb-4">Supports PDF, DOCX, XLSX, CSV files up to 10MB</p>
+                    <button id="browseBtn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Browse Files
+                    </button>
+                `;
+
+                // Update displays
+                this.renderWorkflowTable();
+                this.updateStatistics();
+                
+                // Show success modal
+                document.getElementById('successModal').classList.remove('hidden');
+            }
+
+            loadPendingApprovals() {
+                const pendingApprovals = this.submissions.filter(s => s.status === 'pending');
+                const container = document.getElementById('pendingApprovals');
+                
+                if (pendingApprovals.length === 0) {
+                    container.innerHTML = '<p class="text-gray-500 text-center py-8">No pending approvals</p>';
+                    return;
+                }
+
+                container.innerHTML = pendingApprovals.map(submission => `
+                    <div class="flex items-center justify-between p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <span class="px-2 py-1 text-xs rounded-full ${this.getPriorityColor(submission.priority)}">
+                                    ${submission.priority.toUpperCase()}
+                                </span>
+                                <span class="text-sm text-gray-500">${submission.id}</span>
+                            </div>
+                            <h4 class="font-medium text-gray-900">${submission.documentType}</h4>
+                            <p class="text-sm text-gray-600">${submission.description}</p>
+                            <p class="text-xs text-gray-500 mt-1">Submitted by ${submission.submittedBy} • ${this.formatTimeAgo(submission.submittedDate)}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="departmentWorkflow.reviewSubmission('${submission.id}')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">
+                                Review
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            reviewSubmission(submissionId) {
+                const submission = this.submissions.find(s => s.id === submissionId);
+                if (!submission) return;
+
+                const modal = document.getElementById('approvalModal');
+                const modalContent = document.getElementById('approvalModalContent');
+                
+                modalContent.innerHTML = `
+                    <div class="mb-6">
+                        <div class="flex items-center space-x-2 mb-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getPriorityColor(submission.priority)}">
+                                ${submission.priority.toUpperCase()}
+                            </span>
+                            <span class="text-sm text-gray-500">${submission.id}</span>
+                        </div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-2">${submission.documentType}</h4>
+                        <p class="text-gray-600 mb-4">${submission.description}</p>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <span class="font-medium text-gray-700">Submitted by:</span>
+                                <span class="text-gray-600">${submission.submittedBy}</span>
+                            </div>
+                            <div>
+                                <span class="font-medium text-gray-700">Submitted:</span>
+                                <span class="text-gray-600">${submission.submittedDate.toLocaleDateString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Review Comments</label>
+                        <textarea id="reviewComments" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Add your review comments here..."></textarea>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="departmentWorkflow.rejectSubmission('${submission.id}')" class="px-6 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50">
+                            Reject
+                        </button>
+                        <button onclick="departmentWorkflow.approveSubmission('${submission.id}')" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                            Approve & Send to DPO
+                        </button>
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+            }
+
+            approveSubmission(submissionId) {
+                const submission = this.submissions.find(s => s.id === submissionId);
+                const comments = document.getElementById('reviewComments').value;
+                
+                if (submission) {
+                    submission.status = 'approved';
+                    submission.reviewedDate = new Date();
+                    submission.reviewedBy = 'Michael Chen';
+                    submission.comments = comments || 'Approved by department head';
+                    
+                    document.getElementById('approvalModal').classList.add('hidden');
+                    this.showNotification(`Submission ${submissionId} approved and sent to DPO`, 'success');
+                    
+                    this.renderWorkflowTable();
+                    this.updateStatistics();
+                    this.loadPendingApprovals();
+                }
+            }
+
+            rejectSubmission(submissionId) {
+                const submission = this.submissions.find(s => s.id === submissionId);
+                const comments = document.getElementById('reviewComments').value;
+                
+                if (!comments.trim()) {
+                    this.showNotification('Please provide rejection comments', 'error');
+                    return;
+                }
+                
+                if (submission) {
+                    submission.status = 'rejected';
+                    submission.reviewedDate = new Date();
+                    submission.reviewedBy = 'Michael Chen';
+                    submission.comments = comments;
+                    
+                    document.getElementById('approvalModal').classList.add('hidden');
+                    this.showNotification(`Submission ${submissionId} rejected`, 'info');
+                    
+                    this.renderWorkflowTable();
+                    this.updateStatistics();
+                    this.loadPendingApprovals();
+                }
+            }
+
+            renderWorkflowTable() {
+                const tbody = document.getElementById('workflowTableBody');
+                tbody.innerHTML = '';
+                
+                const startIndex = (this.currentPage - 1) * this.submissionsPerPage;
+                const endIndex = startIndex + this.submissionsPerPage;
+                const pageSubmissions = this.filteredSubmissions.slice(startIndex, endIndex);
+                
+                pageSubmissions.forEach(submission => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 hover:bg-gray-50';
+                    
+                    row.innerHTML = `
+                        <td class="py-3 px-4 font-mono text-sm text-gray-900">${submission.id}</td>
+                        <td class="py-3 px-4 text-gray-900">${submission.documentType}</td>
+                        <td class="py-3 px-4 text-gray-900">${submission.submittedBy}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getPriorityColor(submission.priority)}">
+                                ${submission.priority.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getStatusColor(submission.status)}">
+                                ${submission.status.charAt(0).toUpperCase() + submission.status.slice(1)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-gray-900">${submission.submittedDate.toLocaleDateString()}</td>
+                        <td class="py-3 px-4">
+                            <button onclick="departmentWorkflow.viewSubmission('${submission.id}')" class="text-blue-600 hover:text-blue-700 text-sm font-medium mr-3">
+                                View
+                            </button>
+                            ${submission.status === 'pending' && this.currentRole === 'head' ? 
+                                `<button onclick="departmentWorkflow.reviewSubmission('${submission.id}')" class="text-green-600 hover:text-green-700 text-sm font-medium">
+                                    Review
+                                </button>` : 
+                                `<span class="text-gray-400 text-sm">No action</span>`
+                            }
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+                
+                this.updatePagination();
+            }
+
+            viewSubmission(submissionId) {
+                const submission = this.submissions.find(s => s.id === submissionId);
+                if (submission) {
+                    this.showNotification(`Viewing submission: ${submission.documentType}`, 'info');
+                }
+            }
+
+            filterSubmissions() {
+                const searchTerm = document.getElementById('historySearch').value.toLowerCase();
+                const statusFilter = document.getElementById('statusFilter').value;
+                
+                this.filteredSubmissions = this.submissions.filter(submission => {
+                    const matchesSearch = submission.documentType.toLowerCase().includes(searchTerm) ||
+                                        submission.submittedBy.toLowerCase().includes(searchTerm) ||
+                                        submission.id.toLowerCase().includes(searchTerm);
+                    
+                    const matchesStatus = statusFilter === 'all' || submission.status === statusFilter;
+                    
+                    return matchesSearch && matchesStatus;
+                });
+                
+                this.currentPage = 1;
+                this.renderWorkflowTable();
+            }
+
+            changePage(direction) {
+                const totalPages = Math.ceil(this.filteredSubmissions.length / this.submissionsPerPage);
+                const newPage = this.currentPage + direction;
+                
+                if (newPage >= 1 && newPage <= totalPages) {
+                    this.currentPage = newPage;
+                    this.renderWorkflowTable();
+                }
+            }
+
+            updatePagination() {
+                const totalPages = Math.ceil(this.filteredSubmissions.length / this.submissionsPerPage);
+                const prevBtn = document.getElementById('prevPage');
+                const nextBtn = document.getElementById('nextPage');
+                const currentPageSpan = document.getElementById('currentPage');
+                
+                prevBtn.disabled = this.currentPage === 1;
+                nextBtn.disabled = this.currentPage === totalPages;
+                currentPageSpan.textContent = this.currentPage;
+                
+                const startIndex = (this.currentPage - 1) * this.submissionsPerPage + 1;
+                const endIndex = Math.min(this.currentPage * this.submissionsPerPage, this.filteredSubmissions.length);
+                
+                document.getElementById('showingStart').textContent = startIndex;
+                document.getElementById('showingEnd').textContent = endIndex;
+                document.getElementById('totalSubmissions').textContent = this.filteredSubmissions.length;
+            }
+
+            updateStatistics() {
+                const pending = this.submissions.filter(s => s.status === 'pending').length;
+                const approved = this.submissions.filter(s => s.status === 'approved' && this.isToday(s.reviewedDate)).length;
+                const rejected = this.submissions.filter(s => s.status === 'rejected').length;
+
+                document.getElementById('pendingCount').textContent = pending;
+                document.getElementById('approvedCount').textContent = approved;
+                document.getElementById('rejectedCount').textContent = rejected;
+            }
+
+            isToday(date) {
+                if (!date) return false;
+                const today = new Date();
+                return date.toDateString() === today.toDateString();
+            }
+
+            getPriorityColor(priority) {
+                const colors = {
+                    low: 'bg-gray-100 text-gray-800',
+                    medium: 'bg-yellow-100 text-yellow-800',
+                    high: 'bg-orange-100 text-orange-800',
+                    urgent: 'bg-red-100 text-red-800'
+                };
+                return colors[priority] || colors.medium;
+            }
+
+            getStatusColor(status) {
+                const colors = {
+                    pending: 'bg-yellow-100 text-yellow-800',
+                    approved: 'bg-green-100 text-green-800',
+                    rejected: 'bg-red-100 text-red-800',
+                    submitted: 'bg-blue-100 text-blue-800'
+                };
+                return colors[status] || colors.pending;
+            }
+
+            formatTimeAgo(date) {
+                const now = new Date();
+                const diffInHours = Math.floor((now - date) / (1000 * 60 * 60));
+                
+                if (diffInHours < 1) {
+                    const diffInMinutes = Math.floor((now - date) / (1000 * 60));
+                    return `${diffInMinutes} minutes ago`;
+                } else if (diffInHours < 24) {
+                    return `${diffInHours} hours ago`;
+                } else {
+                    const diffInDays = Math.floor(diffInHours / 24);
+                    return `${diffInDays} days ago`;
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                const bgColor = {
+                    success: 'bg-green-600',
+                    error: 'bg-red-600',
+                    info: 'bg-blue-600'
+                }[type] || 'bg-blue-600';
+
+                notification.className = `fixed top-20 right-6 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => {
+                            if (notification.parentElement) {
+                                notification.parentElement.removeChild(notification);
+                            }
+                        }
+                    });
+                }, 3000);
+            }
+        }
+
+        // Initialize Department Workflow
+        const departmentWorkflow = new DepartmentWorkflow();
+    </script>
+</body>
+</html>

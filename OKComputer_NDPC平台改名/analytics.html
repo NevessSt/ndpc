@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - NDPC Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-text { background: linear-gradient(135deg, #1a2332 0%, #4a9b8e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .sidebar-collapsed { transform: translateX(-100%); }
+        .sidebar-expanded { transform: translateX(0); }
+        .chart-container { height: 300px; }
+        .metric-card { background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%); }
+        .trend-up { color: #10b981; }
+        .trend-down { color: #ef4444; }
+        .trend-neutral { color: #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-lg z-50 transition-transform duration-300 sidebar-expanded lg:translate-x-0">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <img src="resources/ndpc-logo.png" alt="NDPC Platform" class="w-10 h-10">
+                <span class="text-xl font-bold gradient-text">NDPC Platform</span>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="ropa.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2v1a1 1 0 00-1 1v6a1 1 0 001 1v1a2 2 0 01-2-2V5zM15 5a2 2 0 00-2-2v1a1 1 0 011 1v6a1 1 0 01-1 1v1a2 2 0 002-2V5z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>ROPA</span>
+                </a>
+                <a href="breaches.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Breaches</span>
+                </a>
+                <a href="department-workflow.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/>
+                    </svg>
+                    <span>Department Workflow</span>
+                </a>
+                <a href="analytics.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm6 7a1 1 0 011 1v3a1 1 0 11-2 0v-3a1 1 0 011-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H10zm-4 1a1 1 0 011-1h.01a1 1 0 110 2H7a1 1 0 01-1-1zm1-4a1 1 0 100 2h.01a1 1 0 100-2H7zm2 0a1 1 0 100 2h.01a1 1 0 100-2H9zm2 0a1 1 0 100 2h.01a1 1 0 100-2H11z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="p-4 bg-gray-100 rounded-lg">
+                <div class="flex items-center space-x-3">
+                    <img src="resources/user-avatars/dpo-avatar.png" alt="User" class="w-10 h-10 rounded-full">
+                    <div>
+                        <div class="font-medium text-gray-900">Sarah Johnson</div>
+                        <div class="text-sm text-gray-500">Data Protection Officer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-2xl font-bold gradient-text">Analytics Dashboard</h1>
+                            <p class="text-gray-600">Comprehensive data protection insights and compliance metrics</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <select id="timeRange" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="7d">Last 7 days</option>
+                            <option value="30d" selected>Last 30 days</option>
+                            <option value="90d">Last 90 days</option>
+                            <option value="1y">Last year</option>
+                        </select>
+                        <button id="exportReport" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-6">
+            <!-- Key Metrics -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="metric-card rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Overall Compliance</p>
+                            <p class="text-3xl font-bold text-gray-900">94.2%</p>
+                        </div>
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <svg class="w-4 h-4 text-green-600 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414L4.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="text-green-600 font-medium">+2.1%</span>
+                        <span class="text-gray-500 ml-2">from last month</span>
+                    </div>
+                </div>
+
+                <div class="metric-card rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Risk Score</p>
+                            <p class="text-3xl font-bold text-orange-600">23.5</p>
+                        </div>
+                        <div class="p-3 bg-orange-100 rounded-lg">
+                            <svg class="w-6 h-6 text-orange-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <svg class="w-4 h-4 text-green-600 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M14.707 12.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 14.586V3a1 1 0 012 0v11.586l2.293-2.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="text-green-600 font-medium">-5.2%</span>
+                        <span class="text-gray-500 ml-2">improvement</span>
+                    </div>
+                </div>
+
+                <div class="metric-card rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Data Subjects Protected</p>
+                            <p class="text-3xl font-bold text-blue-600">12.8K</p>
+                        </div>
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <svg class="w-4 h-4 text-green-600 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414L4.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="text-green-600 font-medium">+1.2K</span>
+                        <span class="text-gray-500 ml-2">this month</span>
+                    </div>
+                </div>
+
+                <div class="metric-card rounded-xl p-6 shadow-sm card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Breach Response Time</p>
+                            <p class="text-3xl font-bold text-purple-600">18h</p>
+                        </div>
+                        <div class="p-3 bg-purple-100 rounded-lg">
+                            <svg class="w-6 h-6 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-sm">
+                        <svg class="w-4 h-4 text-green-600 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M14.707 12.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 14.586V3a1 1 0 012 0v11.586l2.293-2.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="text-green-600 font-medium">-2.5h</span>
+                        <span class="text-gray-500 ml-2">faster than target</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Compliance Trends -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Compliance Trends</h3>
+                        <div class="flex items-center space-x-2">
+                            <button class="text-sm text-blue-600 hover:text-blue-700">Daily</button>
+                            <button class="text-sm text-gray-500 hover:text-gray-700">Weekly</button>
+                            <button class="text-sm text-gray-500 hover:text-gray-700">Monthly</button>
+                        </div>
+                    </div>
+                    <div id="complianceTrendChart" class="chart-container"></div>
+                </div>
+
+                <!-- Risk Distribution -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Risk Distribution</h3>
+                        <button class="text-sm text-blue-600 hover:text-blue-700">View Details</button>
+                    </div>
+                    <div id="riskDistributionChart" class="chart-container"></div>
+                </div>
+
+                <!-- Department Performance -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Department Performance</h3>
+                        <select class="text-sm border border-gray-300 rounded px-2 py-1">
+                            <option>Compliance Score</option>
+                            <option>Risk Level</option>
+                            <option>Incident Count</option>
+                        </select>
+                    </div>
+                    <div id="departmentPerformanceChart" class="chart-container"></div>
+                </div>
+
+                <!-- Incident Timeline -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Incident Timeline</h3>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                            <span class="text-sm text-gray-600">Breach</span>
+                            <div class="w-3 h-3 bg-yellow-500 rounded-full ml-4"></div>
+                            <span class="text-sm text-gray-600">Alert</span>
+                        </div>
+                    </div>
+                    <div id="incidentTimelineChart" class="chart-container"></div>
+                </div>
+            </div>
+
+            <!-- Detailed Analytics Table -->
+            <div class="bg-white rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">Detailed Analytics</h3>
+                    <div class="flex items-center space-x-4">
+                        <input type="text" id="analyticsSearch" placeholder="Search metrics..." class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button id="refreshAnalytics" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Metric</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Current Value</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Previous Period</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Change</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analyticsTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Analytics Dashboard JavaScript
+        class AnalyticsDashboard {
+            constructor() {
+                this.charts = {};
+                this.analyticsData = this.generateAnalyticsData();
+                
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.initAnimations();
+                this.initializeCharts();
+                this.renderAnalyticsTable();
+            }
+
+            bindEvents() {
+                // Sidebar toggle
+                const sidebarToggle = document.getElementById('sidebarToggle');
+                const sidebar = document.getElementById('sidebar');
+                
+                if (sidebarToggle) {
+                    sidebarToggle.addEventListener('click', () => {
+                        sidebar.classList.toggle('sidebar-expanded');
+                        sidebar.classList.toggle('sidebar-collapsed');
+                    });
+                }
+
+                // Time range selector
+                document.getElementById('timeRange').addEventListener('change', (e) => {
+                    this.updateChartsForTimeRange(e.target.value);
+                });
+
+                // Export report
+                document.getElementById('exportReport').addEventListener('click', () => {
+                    this.exportReport();
+                });
+
+                // Refresh analytics
+                document.getElementById('refreshAnalytics').addEventListener('click', () => {
+                    this.refreshAnalytics();
+                });
+
+                // Search functionality
+                document.getElementById('analyticsSearch').addEventListener('input', (e) => {
+                    this.filterAnalytics(e.target.value);
+                });
+
+                // Resize charts on window resize
+                window.addEventListener('resize', () => {
+                    Object.values(this.charts).forEach(chart => {
+                        if (chart && chart.resize) {
+                            chart.resize();
+                        }
+                    });
+                });
+            }
+
+            initAnimations() {
+                // Animate cards on load
+                const cards = document.querySelectorAll('.card-hover');
+                if (cards.length > 0) {
+                    anime({
+                        targets: cards,
+                        opacity: [0, 1],
+                        translateY: [20, 0],
+                        duration: 800,
+                        delay: anime.stagger(100, {start: 300}),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            }
+
+            generateAnalyticsData() {
+                const departments = ['Marketing', 'HR', 'Finance', 'IT', 'Sales', 'Customer Service'];
+                const metrics = [
+                    'ROPA Compliance Rate',
+                    'Data Subject Requests',
+                    'Breach Incidents',
+                    'Training Completion',
+                    'Policy Acknowledgments',
+                    'Audit Findings',
+                    'Risk Assessments',
+                    'Vendor Compliance'
+                ];
+
+                // Generate trend data for the last 30 days
+                const trendData = [];
+                const today = new Date();
+                for (let i = 29; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    trendData.push({
+                        date: date.toISOString().split('T')[0],
+                        compliance: 85 + Math.random() * 15,
+                        incidents: Math.floor(Math.random() * 5),
+                        requests: Math.floor(Math.random() * 20) + 5
+                    });
+                }
+
+                // Generate department performance data
+                const departmentData = departments.map(dept => ({
+                    name: dept,
+                    compliance: 75 + Math.random() * 25,
+                    riskScore: 10 + Math.random() * 40,
+                    incidents: Math.floor(Math.random() * 10)
+                }));
+
+                // Generate analytics table data
+                const tableData = metrics.map(metric => {
+                    const current = Math.floor(Math.random() * 100);
+                    const previous = current + (Math.random() - 0.5) * 20;
+                    const change = ((current - previous) / previous * 100);
+                    
+                    return {
+                        metric,
+                        current: current.toFixed(1),
+                        previous: previous.toFixed(1),
+                        change: change.toFixed(1),
+                        status: change > 5 ? 'improved' : change < -5 ? 'declined' : 'stable'
+                    };
+                });
+
+                return {
+                    trendData,
+                    departmentData,
+                    tableData
+                };
+            }
+
+            initializeCharts() {
+                this.initComplianceTrendChart();
+                this.initRiskDistributionChart();
+                this.initDepartmentPerformanceChart();
+                this.initIncidentTimelineChart();
+            }
+
+            initComplianceTrendChart() {
+                const chartDom = document.getElementById('complianceTrendChart');
+                const chart = echarts.init(chartDom);
+                
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'cross'
+                        }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: this.analyticsData.trendData.map(d => d.date),
+                        axisLabel: {
+                            formatter: function(value) {
+                                return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                            }
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        min: 80,
+                        max: 100,
+                        axisLabel: {
+                            formatter: '{value}%'
+                        }
+                    },
+                    series: [{
+                        name: 'Compliance Rate',
+                        type: 'line',
+                        data: this.analyticsData.trendData.map(d => d.compliance.toFixed(1)),
+                        smooth: true,
+                        lineStyle: {
+                            color: '#4a9b8e',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: '#4a9b8e'
+                        },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [{
+                                    offset: 0, color: 'rgba(74, 155, 142, 0.3)'
+                                }, {
+                                    offset: 1, color: 'rgba(74, 155, 142, 0.05)'
+                                }]
+                            }
+                        }
+                    }]
+                };
+
+                chart.setOption(option);
+                this.charts.complianceTrend = chart;
+            }
+
+            initRiskDistributionChart() {
+                const chartDom = document.getElementById('riskDistributionChart');
+                const chart = echarts.init(chartDom);
+                
+                const riskData = [
+                    { value: 15, name: 'High Risk', itemStyle: { color: '#ef4444' } },
+                    { value: 25, name: 'Medium Risk', itemStyle: { color: '#f59e0b' } },
+                    { value: 45, name: 'Low Risk', itemStyle: { color: '#10b981' } },
+                    { value: 15, name: 'Compliant', itemStyle: { color: '#3b82f6' } }
+                ];
+
+                const option = {
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: '{a} <br/>{b}: {c} ({d}%)'
+                    },
+                    legend: {
+                        orient: 'vertical',
+                        left: 'left',
+                        top: 'center'
+                    },
+                    series: [{
+                        name: 'Risk Level',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['60%', '50%'],
+                        avoidLabelOverlap: false,
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '18',
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: riskData
+                    }]
+                };
+
+                chart.setOption(option);
+                this.charts.riskDistribution = chart;
+            }
+
+            initDepartmentPerformanceChart() {
+                const chartDom = document.getElementById('departmentPerformanceChart');
+                const chart = echarts.init(chartDom);
+                
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'shadow'
+                        }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'value',
+                        max: 100,
+                        axisLabel: {
+                            formatter: '{value}%'
+                        }
+                    },
+                    yAxis: {
+                        type: 'category',
+                        data: this.analyticsData.departmentData.map(d => d.name)
+                    },
+                    series: [{
+                        name: 'Compliance Score',
+                        type: 'bar',
+                        data: this.analyticsData.departmentData.map(d => ({
+                            value: d.compliance.toFixed(1),
+                            itemStyle: {
+                                color: d.compliance >= 90 ? '#10b981' : 
+                                       d.compliance >= 80 ? '#f59e0b' : '#ef4444'
+                            }
+                        })),
+                        barWidth: '60%'
+                    }]
+                };
+
+                chart.setOption(option);
+                this.charts.departmentPerformance = chart;
+            }
+
+            initIncidentTimelineChart() {
+                const chartDom = document.getElementById('incidentTimelineChart');
+                const chart = echarts.init(chartDom);
+                
+                // Generate incident data for the last 30 days
+                const incidentData = [];
+                const alertData = [];
+                
+                this.analyticsData.trendData.forEach(d => {
+                    incidentData.push([d.date, d.incidents]);
+                    alertData.push([d.date, d.requests]);
+                });
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'cross'
+                        }
+                    },
+                    legend: {
+                        data: ['Breach Incidents', 'Data Subject Requests']
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'time',
+                        axisLabel: {
+                            formatter: function(value) {
+                                return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                            }
+                        }
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [
+                        {
+                            name: 'Breach Incidents',
+                            type: 'line',
+                            data: incidentData,
+                            lineStyle: { color: '#ef4444' },
+                            itemStyle: { color: '#ef4444' }
+                        },
+                        {
+                            name: 'Data Subject Requests',
+                            type: 'line',
+                            data: alertData,
+                            lineStyle: { color: '#f59e0b' },
+                            itemStyle: { color: '#f59e0b' }
+                        }
+                    ]
+                };
+
+                chart.setOption(option);
+                this.charts.incidentTimeline = chart;
+            }
+
+            renderAnalyticsTable() {
+                const tbody = document.getElementById('analyticsTableBody');
+                tbody.innerHTML = '';
+                
+                this.analyticsData.tableData.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+                    
+                    const statusColor = {
+                        improved: 'bg-green-100 text-green-800',
+                        declined: 'bg-red-100 text-red-800',
+                        stable: 'bg-gray-100 text-gray-800'
+                    }[row.status];
+                    
+                    const trendIcon = parseFloat(row.change) > 0 ? 
+                        '<svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414L4.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>' :
+                        '<svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M14.707 12.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 14.586V3a1 1 0 012 0v11.586l2.293-2.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+                    
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-medium text-gray-900">${row.metric}</td>
+                        <td class="py-3 px-4 text-gray-900">${row.current}</td>
+                        <td class="py-3 px-4 text-gray-500">${row.previous}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center space-x-1">
+                                ${trendIcon}
+                                <span class="${parseFloat(row.change) > 0 ? 'text-green-600' : 'text-red-600'}">${row.change}%</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${statusColor}">
+                                ${row.status.charAt(0).toUpperCase() + row.status.slice(1)}
+                            </span>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(tr);
+                });
+            }
+
+            updateChartsForTimeRange(timeRange) {
+                // Simulate data update for different time ranges
+                this.showNotification(`Updated charts for ${timeRange}`, 'info');
+                
+                // In a real application, you would fetch new data based on the time range
+                // and update all charts accordingly
+            }
+
+            exportReport() {
+                this.showNotification('Generating analytics report...', 'info');
+                
+                // Simulate report generation
+                setTimeout(() => {
+                    this.showNotification('Analytics report exported successfully', 'success');
+                }, 2000);
+            }
+
+            refreshAnalytics() {
+                this.showNotification('Refreshing analytics data...', 'info');
+                
+                // Simulate data refresh
+                setTimeout(() => {
+                    this.analyticsData = this.generateAnalyticsData();
+                    this.initializeCharts();
+                    this.renderAnalyticsTable();
+                    this.showNotification('Analytics refreshed successfully', 'success');
+                }, 2000);
+            }
+
+            filterAnalytics(searchTerm) {
+                const rows = document.querySelectorAll('#analyticsTableBody tr');
+                
+                rows.forEach(row => {
+                    const metric = row.cells[0].textContent.toLowerCase();
+                    if (metric.includes(searchTerm.toLowerCase())) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                const bgColor = {
+                    success: 'bg-green-600',
+                    error: 'bg-red-600',
+                    info: 'bg-blue-600'
+                }[type] || 'bg-blue-600';
+
+                notification.className = `fixed top-20 right-6 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => {
+                            if (notification.parentElement) {
+                                notification.parentElement.removeChild(notification);
+                            }
+                        }
+                    });
+                }, 3000);
+            }
+        }
+
+        // Initialize Analytics Dashboard
+        const analyticsDashboard = new AnalyticsDashboard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROPA Management - NDPC Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .gradient-text { background: linear-gradient(135deg, #1a2332 0%, #4a9b8e 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        .sidebar-collapsed { transform: translateX(-100%); }
+        .sidebar-expanded { transform: translateX(0); }
+        .upload-zone { border: 2px dashed #d1d5db; transition: all 0.3s ease; }
+        .upload-zone.dragover { border-color: #3b82f6; background-color: #eff6ff; }
+        .progress-bar { transition: width 0.3s ease; }
+        .risk-high { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
+        .risk-medium { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); }
+        .risk-low { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); }
+        .scanning { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-lg z-50 transition-transform duration-300 sidebar-expanded lg:translate-x-0">
+        <div class="p-6">
+            <div class="flex items-center space-x-3 mb-8">
+                <img src="resources/ndpc-logo.png" alt="NDPC Platform" class="w-10 h-10">
+                <span class="text-xl font-bold gradient-text">NDPC Platform</span>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="index.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="department-workflow.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/>
+                    </svg>
+                    <span>Department Workflow</span>
+                </a>
+                <a href="ropa.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg bg-blue-50 text-blue-700 font-medium">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2v1a1 1 0 00-1 1v6a1 1 0 001 1v1a2 2 0 01-2-2V5zM15 5a2 2 0 00-2-2v1a1 1 0 011 1v6a1 1 0 01-1 1v1a2 2 0 002-2V5z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>ROPA</span>
+                </a>
+                <a href="breaches.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Breaches</span>
+                </a>
+                <a href="analytics.html" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H6zm1 2a1 1 0 000 2h6a1 1 0 100-2H7zm6 7a1 1 0 011 1v3a1 1 0 11-2 0v-3a1 1 0 011-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H10zm-4 1a1 1 0 011-1h.01a1 1 0 110 2H7a1 1 0 01-1-1zm1-4a1 1 0 100 2h.01a1 1 0 100-2H7zm2 0a1 1 0 100 2h.01a1 1 0 100-2H9zm2 0a1 1 0 100 2h.01a1 1 0 100-2H11z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Reports</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-4 py-3 rounded-lg hover:bg-gray-100 text-gray-700">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/>
+                    </svg>
+                    <span>Settings</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="p-4 bg-gray-100 rounded-lg">
+                <div class="flex items-center space-x-3">
+                    <img src="resources/user-avatars/dpo-avatar.png" alt="User" class="w-10 h-10 rounded-full">
+                    <div>
+                        <div class="font-medium text-gray-900">Sarah Johnson</div>
+                        <div class="text-sm text-gray-500">Data Protection Officer</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="sidebarToggle" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-2xl font-bold gradient-text">ROPA Management</h1>
+                            <p class="text-gray-600">Record of Processing Activities - AI-powered analysis and compliance tracking</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button id="bulkUploadBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            Bulk Upload
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-6">
+            <!-- Upload Section -->
+            <div class="bg-white rounded-xl p-6 shadow-sm mb-8">
+                <h2 class="text-xl font-semibold text-gray-900 mb-6">Upload ROPA Records</h2>
+                
+                <div id="uploadZone" class="upload-zone rounded-lg p-8 text-center mb-6">
+                    <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                    </svg>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">Drop files here or click to upload</h3>
+                    <p class="text-gray-500 mb-4">Supports PDF, DOCX, XLSX, CSV files up to 10MB</p>
+                    <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.docx,.xlsx,.csv">
+                    <button id="browseBtn" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Browse Files
+                    </button>
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="uploadProgress" class="hidden">
+                    <div class="bg-gray-200 rounded-full h-2 mb-4">
+                        <div id="progressBar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                    <p id="progressText" class="text-sm text-gray-600 text-center">Uploading files...</p>
+                </div>
+
+                <!-- Uploaded Files -->
+                <div id="uploadedFiles" class="hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Uploaded Files</h3>
+                    <div id="fileList" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- AI Analysis Dashboard -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- Analysis Status -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-gray-900">AI Analysis Status</h3>
+                            <button id="refreshAnalysis" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                                <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                Refresh
+                            </button>
+                        </div>
+
+                        <div id="analysisStatus" class="space-y-4">
+                            <!-- Analysis items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Summary -->
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6">Risk Summary</h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                                <span class="font-medium text-gray-900">High Risk</span>
+                            </div>
+                            <span id="highRiskCount" class="text-red-600 font-bold">2</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                <span class="font-medium text-gray-900">Medium Risk</span>
+                            </div>
+                            <span id="mediumRiskCount" class="text-yellow-600 font-bold">5</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                <span class="font-medium text-gray-900">Low Risk</span>
+                            </div>
+                            <span id="lowRiskCount" class="text-green-600 font-bold">18</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-gray-200">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold text-gray-900 mb-2">87%</div>
+                            <div class="text-sm text-gray-500">Overall Compliance Score</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROPA Records Table -->
+            <div class="bg-white rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">ROPA Records</h3>
+                    <div class="flex items-center space-x-4">
+                        <input type="text" id="searchInput" placeholder="Search records..." class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <select id="filterSelect" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="all">All Records</option>
+                            <option value="high">High Risk</option>
+                            <option value="medium">Medium Risk</option>
+                            <option value="low">Low Risk</option>
+                            <option value="compliant">Compliant</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Processing Activity</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Department</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Data Subjects</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Risk Level</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Status</th>
+                                <th class="text-left py-3 px-4 font-medium text-gray-900">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ropaTableBody">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between mt-6">
+                    <div class="text-sm text-gray-500">
+                        Showing <span id="showingStart">1</span> to <span id="showingEnd">10</span> of <span id="totalRecords">25</span> records
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button id="prevPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Previous
+                        </button>
+                        <span id="currentPage" class="px-3 py-2 bg-blue-600 text-white rounded-lg">1</span>
+                        <button id="nextPage" class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Next
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- File Analysis Modal -->
+    <div id="analysisModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-6 max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-semibold text-gray-900">AI Analysis Report</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="modalContent">
+                <!-- Modal content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ROPA Management JavaScript
+        class ROPAManager {
+            constructor() {
+                this.uploadedFiles = [];
+                this.currentPage = 1;
+                this.recordsPerPage = 10;
+                this.filteredRecords = [];
+                this.allRecords = this.generateMockRecords();
+                
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.initAnimations();
+                this.loadRecords();
+                this.startAISimulation();
+            }
+
+            bindEvents() {
+                // Sidebar toggle
+                const sidebarToggle = document.getElementById('sidebarToggle');
+                const sidebar = document.getElementById('sidebar');
+                
+                if (sidebarToggle) {
+                    sidebarToggle.addEventListener('click', () => {
+                        sidebar.classList.toggle('sidebar-expanded');
+                        sidebar.classList.toggle('sidebar-collapsed');
+                    });
+                }
+
+                // File upload
+                const uploadZone = document.getElementById('uploadZone');
+                const fileInput = document.getElementById('fileInput');
+                const browseBtn = document.getElementById('browseBtn');
+
+                browseBtn.addEventListener('click', () => fileInput.click());
+                
+                uploadZone.addEventListener('click', () => fileInput.click());
+                uploadZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.add('dragover');
+                });
+                
+                uploadZone.addEventListener('dragleave', () => {
+                    uploadZone.classList.remove('dragover');
+                });
+                
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.classList.remove('dragover');
+                    this.handleFiles(e.dataTransfer.files);
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    this.handleFiles(e.target.files);
+                });
+
+                // Search and filter
+                const searchInput = document.getElementById('searchInput');
+                const filterSelect = document.getElementById('filterSelect');
+                
+                searchInput.addEventListener('input', () => this.filterRecords());
+                filterSelect.addEventListener('change', () => this.filterRecords());
+
+                // Pagination
+                document.getElementById('prevPage').addEventListener('click', () => this.changePage(-1));
+                document.getElementById('nextPage').addEventListener('click', () => this.changePage(1));
+
+                // Modal
+                const closeModal = document.getElementById('closeModal');
+                const analysisModal = document.getElementById('analysisModal');
+                
+                closeModal.addEventListener('click', () => {
+                    analysisModal.classList.add('hidden');
+                });
+
+                analysisModal.addEventListener('click', (e) => {
+                    if (e.target === analysisModal) {
+                        analysisModal.classList.add('hidden');
+                    }
+                });
+
+                // Refresh analysis
+                document.getElementById('refreshAnalysis').addEventListener('click', () => {
+                    this.refreshAnalysis();
+                });
+            }
+
+            initAnimations() {
+                // Animate cards on load
+                const cards = document.querySelectorAll('.card-hover');
+                if (cards.length > 0) {
+                    anime({
+                        targets: cards,
+                        opacity: [0, 1],
+                        translateY: [20, 0],
+                        duration: 800,
+                        delay: anime.stagger(100, {start: 300}),
+                        easing: 'easeOutCubic'
+                    });
+                }
+            }
+
+            handleFiles(files) {
+                const fileArray = Array.from(files);
+                const validFiles = fileArray.filter(file => {
+                    const validTypes = ['.pdf', '.docx', '.xlsx', '.csv'];
+                    const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+                    return validTypes.includes(fileExtension) && file.size <= 10 * 1024 * 1024;
+                });
+
+                if (validFiles.length === 0) {
+                    this.showNotification('Invalid files selected. Please choose PDF, DOCX, XLSX, or CSV files under 10MB.', 'error');
+                    return;
+                }
+
+                this.uploadFiles(validFiles);
+            }
+
+            uploadFiles(files) {
+                const uploadProgress = document.getElementById('uploadProgress');
+                const progressBar = document.getElementById('progressBar');
+                const progressText = document.getElementById('progressText');
+                
+                uploadProgress.classList.remove('hidden');
+
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 15;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(interval);
+                        
+                        setTimeout(() => {
+                            uploadProgress.classList.add('hidden');
+                            this.processUploadedFiles(files);
+                        }, 500);
+                    }
+                    
+                    progressBar.style.width = progress + '%';
+                    progressText.textContent = `Uploading files... ${Math.round(progress)}%`;
+                }, 200);
+            }
+
+            processUploadedFiles(files) {
+                files.forEach(file => {
+                    const fileData = {
+                        id: Date.now() + Math.random(),
+                        name: file.name,
+                        size: this.formatFileSize(file.size),
+                        type: file.type || 'application/octet-stream',
+                        uploadDate: new Date(),
+                        status: 'uploaded',
+                        analysisStatus: 'pending'
+                    };
+                    
+                    this.uploadedFiles.push(fileData);
+                });
+
+                this.displayUploadedFiles();
+                this.startFileAnalysis();
+            }
+
+            displayUploadedFiles() {
+                const uploadedFiles = document.getElementById('uploadedFiles');
+                const fileList = document.getElementById('fileList');
+                
+                fileList.innerHTML = '';
+                
+                this.uploadedFiles.forEach(file => {
+                    const fileDiv = document.createElement('div');
+                    fileDiv.className = 'flex items-center justify-between p-4 bg-gray-50 rounded-lg';
+                    
+                    fileDiv.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <div class="p-2 bg-blue-100 rounded-lg">
+                                <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">${file.name}</p>
+                                <p class="text-sm text-gray-500">${file.size} • ${file.uploadDate.toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 text-xs rounded-full ${this.getStatusColor(file.analysisStatus)}">
+                                ${this.getStatusText(file.analysisStatus)}
+                            </span>
+                            <button onclick="ropaManager.analyzeFile(${file.id})" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                                Analyze
+                            </button>
+                        </div>
+                    `;
+                    
+                    fileList.appendChild(fileDiv);
+                });
+                
+                uploadedFiles.classList.remove('hidden');
+            }
+
+            startFileAnalysis() {
+                this.uploadedFiles.forEach((file, index) => {
+                    setTimeout(() => {
+                        file.analysisStatus = 'scanning';
+                        this.displayUploadedFiles();
+                        
+                        setTimeout(() => {
+                            file.analysisStatus = 'completed';
+                            this.displayUploadedFiles();
+                            this.addAnalysisToStatus(file);
+                        }, 2000 + Math.random() * 3000);
+                    }, index * 1000);
+                });
+            }
+
+            addAnalysisToStatus(file) {
+                const analysisStatus = document.getElementById('analysisStatus');
+                const analysisDiv = document.createElement('div');
+                analysisDiv.className = 'flex items-center p-4 bg-green-50 rounded-lg border border-green-200';
+                
+                const riskLevel = ['high', 'medium', 'low'][Math.floor(Math.random() * 3)];
+                const riskColor = {
+                    high: 'bg-red-100 text-red-800',
+                    medium: 'bg-yellow-100 text-yellow-800',
+                    low: 'bg-green-100 text-green-800'
+                }[riskLevel];
+                
+                analysisDiv.innerHTML = `
+                    <div class="p-2 bg-green-100 rounded-lg mr-4">
+                        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-900">${file.name} Analysis Complete</h4>
+                        <p class="text-sm text-gray-600">AI has scanned the document for GDPR compliance issues</p>
+                        <div class="mt-2">
+                            <span class="px-2 py-1 text-xs rounded-full ${riskColor}">
+                                ${riskLevel.toUpperCase()} RISK
+                            </span>
+                        </div>
+                    </div>
+                    <button onclick="ropaManager.showAnalysisDetails('${file.name}')" class="text-green-600 hover:text-green-700 text-sm font-medium">
+                        View Details
+                    </button>
+                `;
+                
+                analysisStatus.insertBefore(analysisDiv, analysisStatus.firstChild);
+                
+                // Animate appearance
+                anime({
+                    targets: analysisDiv,
+                    opacity: [0, 1],
+                    translateX: [-20, 0],
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+            }
+
+            generateMockRecords() {
+                const departments = ['Marketing', 'HR', 'Finance', 'IT', 'Sales', 'Customer Service'];
+                const activities = ['Customer Data Processing', 'Employee Records', 'Financial Transactions', 'Website Analytics', 'Email Marketing', 'Support Tickets'];
+                const dataSubjects = ['Customers', 'Employees', 'Vendors', 'Website Visitors', 'Prospects', 'Partners'];
+                const riskLevels = ['high', 'medium', 'low', 'compliant'];
+                
+                const records = [];
+                
+                for (let i = 1; i <= 25; i++) {
+                    records.push({
+                        id: i,
+                        activity: activities[Math.floor(Math.random() * activities.length)],
+                        department: departments[Math.floor(Math.random() * departments.length)],
+                        dataSubjects: dataSubjects[Math.floor(Math.random() * dataSubjects.length)],
+                        riskLevel: riskLevels[Math.floor(Math.random() * riskLevels.length)],
+                        status: Math.random() > 0.3 ? 'Active' : 'Under Review',
+                        lastUpdated: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000)
+                    });
+                }
+                
+                return records;
+            }
+
+            loadRecords() {
+                this.filteredRecords = [...this.allRecords];
+                this.renderTable();
+                this.updatePagination();
+            }
+
+            filterRecords() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const filterValue = document.getElementById('filterSelect').value;
+                
+                this.filteredRecords = this.allRecords.filter(record => {
+                    const matchesSearch = record.activity.toLowerCase().includes(searchTerm) ||
+                                        record.department.toLowerCase().includes(searchTerm) ||
+                                        record.dataSubjects.toLowerCase().includes(searchTerm);
+                    
+                    const matchesFilter = filterValue === 'all' || record.riskLevel === filterValue;
+                    
+                    return matchesSearch && matchesFilter;
+                });
+                
+                this.currentPage = 1;
+                this.renderTable();
+                this.updatePagination();
+            }
+
+            renderTable() {
+                const tbody = document.getElementById('ropaTableBody');
+                tbody.innerHTML = '';
+                
+                const startIndex = (this.currentPage - 1) * this.recordsPerPage;
+                const endIndex = startIndex + this.recordsPerPage;
+                const pageRecords = this.filteredRecords.slice(startIndex, endIndex);
+                
+                pageRecords.forEach(record => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-100 hover:bg-gray-50';
+                    
+                    const riskColor = {
+                        high: 'bg-red-100 text-red-800',
+                        medium: 'bg-yellow-100 text-yellow-800',
+                        low: 'bg-green-100 text-green-800',
+                        compliant: 'bg-blue-100 text-blue-800'
+                    }[record.riskLevel];
+                    
+                    const statusColor = record.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+                    
+                    row.innerHTML = `
+                        <td class="py-3 px-4">
+                            <div class="font-medium text-gray-900">${record.activity}</div>
+                            <div class="text-sm text-gray-500">Updated ${record.lastUpdated.toLocaleDateString()}</div>
+                        </td>
+                        <td class="py-3 px-4 text-gray-900">${record.department}</td>
+                        <td class="py-3 px-4 text-gray-900">${record.dataSubjects}</td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${riskColor}">
+                                ${record.riskLevel.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${statusColor}">
+                                ${record.status}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <button onclick="ropaManager.viewRecord(${record.id})" class="text-blue-600 hover:text-blue-700 text-sm font-medium mr-3">
+                                View
+                            </button>
+                            <button onclick="ropaManager.editRecord(${record.id})" class="text-green-600 hover:text-green-700 text-sm font-medium">
+                                Edit
+                            </button>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+                
+                this.updateShowingText();
+            }
+
+            updatePagination() {
+                const totalPages = Math.ceil(this.filteredRecords.length / this.recordsPerPage);
+                const prevBtn = document.getElementById('prevPage');
+                const nextBtn = document.getElementById('nextPage');
+                const currentPageSpan = document.getElementById('currentPage');
+                
+                prevBtn.disabled = this.currentPage === 1;
+                nextBtn.disabled = this.currentPage === totalPages;
+                currentPageSpan.textContent = this.currentPage;
+            }
+
+            updateShowingText() {
+                const startIndex = (this.currentPage - 1) * this.recordsPerPage + 1;
+                const endIndex = Math.min(this.currentPage * this.recordsPerPage, this.filteredRecords.length);
+                
+                document.getElementById('showingStart').textContent = startIndex;
+                document.getElementById('showingEnd').textContent = endIndex;
+                document.getElementById('totalRecords').textContent = this.filteredRecords.length;
+            }
+
+            changePage(direction) {
+                const totalPages = Math.ceil(this.filteredRecords.length / this.recordsPerPage);
+                const newPage = this.currentPage + direction;
+                
+                if (newPage >= 1 && newPage <= totalPages) {
+                    this.currentPage = newPage;
+                    this.renderTable();
+                    this.updatePagination();
+                }
+            }
+
+            analyzeFile(fileId) {
+                const file = this.uploadedFiles.find(f => f.id === fileId);
+                if (file) {
+                    this.showAnalysisDetails(file.name);
+                }
+            }
+
+            showAnalysisDetails(fileName) {
+                const modal = document.getElementById('analysisModal');
+                const modalContent = document.getElementById('modalContent');
+                
+                // Generate mock analysis report
+                const analysis = this.generateAnalysisReport(fileName);
+                modalContent.innerHTML = analysis;
+                
+                modal.classList.remove('hidden');
+            }
+
+            generateAnalysisReport(fileName) {
+                const riskFactors = [
+                    { name: 'Data Encryption', status: 'warning', description: 'Some data fields lack encryption' },
+                    { name: 'Retention Policy', status: 'success', description: 'Meets GDPR retention requirements' },
+                    { name: 'Access Controls', status: 'error', description: 'Insufficient access restrictions' },
+                    { name: 'Data Minimization', status: 'warning', description: 'Collecting more data than necessary' },
+                    { name: 'Third-party Sharing', status: 'success', description: 'Proper consent mechanisms in place' }
+                ];
+                
+                const recommendations = [
+                    'Implement end-to-end encryption for all personal data fields',
+                    'Review and update data retention schedules',
+                    'Strengthen access control policies with role-based permissions',
+                    'Conduct data minimization audit to reduce collected data',
+                    'Regular security assessments and penetration testing'
+                ];
+                
+                return `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-semibold text-gray-900 mb-2">Analysis Report: ${fileName}</h4>
+                        <p class="text-gray-600">Generated on ${new Date().toLocaleDateString()}</p>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h5 class="font-medium text-gray-900 mb-4">Risk Assessment</h5>
+                        <div class="space-y-3">
+                            ${riskFactors.map(factor => `
+                                <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                                    <div class="p-2 ${this.getRiskIconColor(factor.status)} rounded-lg">
+                                        ${this.getRiskIcon(factor.status)}
+                                    </div>
+                                    <div class="flex-1">
+                                        <h6 class="font-medium text-gray-900">${factor.name}</h6>
+                                        <p class="text-sm text-gray-600">${factor.description}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <h5 class="font-medium text-gray-900 mb-4">Recommendations</h5>
+                        <div class="space-y-2">
+                            ${recommendations.map(rec => `
+                                <div class="flex items-start space-x-3">
+                                    <div class="p-1 bg-blue-100 rounded-full mt-1">
+                                        <svg class="w-3 h-3 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </div>
+                                    <p class="text-sm text-gray-700">${rec}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3">
+                        <button class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                            Download Report
+                        </button>
+                        <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Schedule Remediation
+                        </button>
+                    </div>
+                `;
+            }
+
+            getRiskIcon(status) {
+                const icons = {
+                    success: '<svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>',
+                    warning: '<svg class="w-4 h-4 text-yellow-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>',
+                    error: '<svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>'
+                };
+                return icons[status] || icons.success;
+            }
+
+            getRiskIconColor(status) {
+                const colors = {
+                    success: 'bg-green-100',
+                    warning: 'bg-yellow-100',
+                    error: 'bg-red-100'
+                };
+                return colors[status] || colors.success;
+            }
+
+            viewRecord(recordId) {
+                const record = this.allRecords.find(r => r.id === recordId);
+                if (record) {
+                    this.showNotification(`Viewing record: ${record.activity}`, 'info');
+                }
+            }
+
+            editRecord(recordId) {
+                const record = this.allRecords.find(r => r.id === recordId);
+                if (record) {
+                    this.showNotification(`Editing record: ${record.activity}`, 'info');
+                }
+            }
+
+            refreshAnalysis() {
+                const analysisStatus = document.getElementById('analysisStatus');
+                analysisStatus.innerHTML = '<div class="text-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div><p class="text-gray-600 mt-2">Refreshing analysis...</p></div>';
+                
+                setTimeout(() => {
+                    analysisStatus.innerHTML = '';
+                    this.loadRecords();
+                    this.showNotification('Analysis refreshed successfully', 'success');
+                }, 2000);
+            }
+
+            startAISimulation() {
+                // Simulate periodic AI updates
+                setInterval(() => {
+                    if (Math.random() < 0.3) {
+                        this.addAnalysisToStatus({
+                            id: Date.now(),
+                            name: 'Auto-analysis ' + new Date().toLocaleTimeString(),
+                            analysisStatus: 'completed'
+                        });
+                    }
+                }, 15000);
+            }
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            getStatusColor(status) {
+                const colors = {
+                    pending: 'bg-gray-100 text-gray-800',
+                    scanning: 'bg-blue-100 text-blue-800 scanning',
+                    completed: 'bg-green-100 text-green-800'
+                };
+                return colors[status] || colors.pending;
+            }
+
+            getStatusText(status) {
+                const texts = {
+                    pending: 'Pending',
+                    scanning: 'Scanning',
+                    completed: 'Complete'
+                };
+                return texts[status] || status;
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                const bgColor = {
+                    success: 'bg-green-600',
+                    error: 'bg-red-600',
+                    info: 'bg-blue-600'
+                }[type] || 'bg-blue-600';
+
+                notification.className = `fixed top-20 right-6 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+
+                anime({
+                    targets: notification,
+                    translateX: [300, 0],
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutCubic'
+                });
+
+                setTimeout(() => {
+                    anime({
+                        targets: notification,
+                        translateX: [0, 300],
+                        opacity: [1, 0],
+                        duration: 300,
+                        easing: 'easeInCubic',
+                        complete: () => {
+                            if (notification.parentElement) {
+                                notification.parentElement.removeChild(notification);
+                            }
+                        }
+                    });
+                }, 3000);
+            }
+        }
+
+        // Initialize ROPA Manager
+        const ropaManager = new ROPAManager();
+    </script>
+</body>
+</html>
